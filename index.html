@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bel Sekolah</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">Bel Sekolah</div>
+    <button class="pill" id="status" type="button"><span class="dot"></span><span id="statusTxt">Bel belum aktif. Klik untuk mengaktifkan</span></button>
+  </div>
+
+  <section class="hero">
+    <div class="card">
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="date" id="date">&nbsp;</div>
+      <div class="next" id="next"></div>
+      <div class="ringing" id="ringing" hidden><span id="ringTxt"></span><button class="btn sm" id="stopBtn" type="button">Hentikan bel</button></div>
+      <div class="vol"><label for="vol">Volume</label><input id="vol" type="range" min="0.05" max="1" step="0.05"><span id="volTxt">100%</span></div>
+      <div class="muted" id="lastRing" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <div class="today-h"><h2>Jadwal hari ini</h2><span class="muted" id="activeName"></span></div>
+      <ul class="today" id="today"></ul>
+    </div>
+  </section>
+
+  <section class="main">
+    <aside class="side">
+      <div class="card">
+        <div class="sec-h"><h2>Profil jadwal</h2><button class="btn sm" id="addProfile" type="button">+ Profil baru</button></div>
+        <div class="plist" id="plist"></div>
+        <p class="help" style="margin:12px 0 0">Klik profil untuk mengubahnya. Tombol "Jadikan profil aktif" menentukan jadwal mana yang berbunyi.</p>
+      </div>
+      <div class="card">
+        <div class="sec-h"><h2>Jenis suara</h2></div>
+        <div id="sounds"></div>
+        <div class="drop" id="drop">
+          Seret file suara (mp3, wav, ogg) ke sini<br>
+          <button class="btn sm" id="pick" type="button" style="margin-top:8px">Pilih file suara</button>
+          <input type="file" id="file" accept="audio/*" hidden>
+        </div>
+        <p class="help" id="idbWarn" style="margin:10px 0 0" hidden>Penyimpanan file tidak tersedia di browser ini, suara unggahan hilang saat tab ditutup.</p>
+      </div>
+      <div class="card">
+        <details>
+          <summary>Cadangan jadwal</summary>
+          <p class="help">Salin teks ini untuk menyimpan jadwal di tempat lain. Tempel kembali untuk memulihkan di komputer lain. File suara unggahan tidak ikut.</p>
+          <textarea id="backup" aria-label="Teks cadangan"></textarea>
+          <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap">
+            <button class="btn sm" id="copyBackup" type="button">Salin cadangan</button>
+            <button class="btn sm" id="restoreBackup" type="button">Pulihkan dari teks</button>
+          </div>
+        </details>
+      </div>
+    </aside>
+
+    <section class="card editor">
+      <div class="ed-top">
+        <input class="pn" id="pname" type="text" aria-label="Nama profil" maxlength="40">
+        <div class="ed-acts">
+          <button class="btn primary" id="activate" type="button">Jadikan profil aktif</button>
+          <button class="btn" id="dup" type="button">Duplikat</button>
+          <button class="btn danger" id="delProfile" type="button">Hapus profil</button>
+        </div>
+      </div>
+      <div class="savebar" id="savebar">
+        <span id="saveTxt">Semua perubahan tersimpan</span>
+        <span style="display:flex; gap:8px"><button class="btn" id="revert" type="button" hidden>Batalkan</button><button class="btn primary" id="save" type="button">Simpan</button></span>
+      </div>
+      <div class="bulk">
+        <span class="lbl">Atur hari untuk semua bel:</span>
+        <div class="days" id="bulkDays"></div>
+        <button class="btn sm" id="bulkApply" type="button">Terapkan</button>
+      </div>
+      <div class="rows" id="rows"></div>
+      <div><button class="btn primary" id="addBell" type="button">+ Tambah bel</button></div>
+      <p class="help" style="margin:0">Biarkan tab ini tetap terbuka dan komputer tidak tidur agar bel berbunyi tepat waktu. Jadwal yang berbunyi adalah jadwal yang sudah disimpan.</p>
+    </section>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<!-- Urutan penting: setiap file memakai yang di atasnya. Bukan ES module supaya bisa dibuka langsung dari file:// -->
+<script src="js/util.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/scheduler.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
