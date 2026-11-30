@@ -9,6 +9,27 @@ Ambil versi terbaru di halaman [Releases](https://github.com/QiubyZ/Bell-Sekolah
 
 Windows mungkin menampilkan peringatan SmartScreen karena aplikasi belum ditandatangani. Pilih **More info**, lalu **Run anyway**.
 
+## Tampilan
+Beranda: jam, hitung mundur ke bel berikutnya, dan jadwal hari ini.
+
+![Beranda](docs/screenshots/beranda.png)
+
+Profil jadwal (Hari Biasa, Hari Ulangan) dan pengaturan hari untuk semua bel.
+
+![Profil jadwal](docs/screenshots/profil.png)
+
+Daftar bel: jam, nama, hari, jenis suara, dan jumlah bunyi.
+
+![Daftar bel](docs/screenshots/jadwal.png)
+
+<p>
+  <img src="docs/screenshots/suara.png" alt="Jenis suara" height="420">
+  &nbsp;
+  <img src="docs/screenshots/cadangan.png" alt="Cadangan jadwal" height="420">
+</p>
+
+Kiri: jenis suara bawaan dan suara unggahan sendiri. Kanan: cadangan jadwal.
+
 ## Fungsi
 - **Jadwal bel**: tiap bel punya jam, nama, hari (Senin sampai Minggu), jenis suara, dan jumlah bunyi (1, 2, 3, atau 5 kali)
 - **Profil jadwal**: buat beberapa profil, misalnya Hari Biasa dan Hari Ulangan. Hanya profil yang aktif yang berbunyi. Bisa ditambah, diduplikat, diganti nama, dan dihapus
