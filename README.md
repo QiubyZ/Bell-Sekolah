@@ -48,6 +48,6 @@ src/               aplikasi web
 ```
 - Jalankan: `npm install`, lalu `npm start`
 - Bangun .exe: `npm run dist` (hasil di `dist/`)
-- Rilis: push tag, misalnya `git tag v1.0.0 && git push origin v1.0.0`, maka GitHub Actions membangun dan melampirkan .exe ke Release
+- Rilis: jalankan workflow **Build Windows** (tab Actions, Run workflow). Hasilnya otomatis jadi Release `v<versi di package.json>` dengan .exe terlampir. Naikkan `version` di `package.json` untuk rilis baru
 - Urutan `<script>` di `src/index.html` penting karena tiap file memakai file di atasnya. Semua berbagi satu objek global `Bel` (bukan ES module)
 - Alur data: `ui.js` mengubah `Bel.store.state` (draft), Simpan menyalinnya ke `Bel.store.saved`, dan `scheduler.js` hanya membaca `saved` dari profil aktif
