@@ -1,64 +1,53 @@
 # Bel Sekolah
 
-Aplikasi bel sekolah terjadwal yang berjalan offline, tanpa server dan tanpa internet.
-Tersedia sebagai aplikasi Windows (standalone) dan sebagai halaman web biasa.
+Aplikasi bel sekolah terjadwal yang berjalan offline di Windows. Tanpa server, tanpa internet, mengikuti jam sistem komputer.
 
-## Aplikasi Windows (disarankan)
-Berjalan di latar belakang walaupun jendela di-minimize atau di-close:
-- tidak melambat saat di-minimize
-- komputer tidak masuk mode sleep selama aplikasi jalan (layar tetap boleh mati)
-- tombol close menyembunyikan ke ikon tray, bel tetap jalan. Untuk menutup total: klik kanan ikon tray, pilih **Keluar**
-- klik kanan ikon tray, centang **Jalankan saat Windows menyala** agar bel hidup otomatis tiap hari
-- suara langsung aktif tanpa perlu klik
+## Unduh
+Ambil versi terbaru di halaman [Releases](https://github.com/QiubyZ/Bell-Sekolah/releases):
+- **Setup**: dipasang seperti aplikasi biasa
+- **Portable**: langsung dijalankan tanpa pasang
 
-### Cara mendapatkan file .exe
-File .exe dibuat otomatis oleh GitHub Actions:
-1. Buka tab **Actions** di repo ini, pilih **Build Windows**, klik **Run workflow**.
-2. Tunggu sekitar 3 sampai 5 menit sampai selesai.
-3. Buka hasil run itu, bagian **Artifacts**, unduh `Bel-Sekolah-Windows`.
-4. Di dalamnya ada dua file: `Bel-Sekolah-Setup-*.exe` (pasang di Windows) dan `Bel-Sekolah-Portable-*.exe` (langsung jalan tanpa pasang).
+Windows mungkin menampilkan peringatan SmartScreen karena aplikasi belum ditandatangani. Pilih **More info**, lalu **Run anyway**.
 
-Untuk membuat Release dengan file .exe terlampir, buat tag, misalnya `git tag v1.0.0 && git push origin v1.0.0`.
+## Fungsi
+- **Jadwal bel**: tiap bel punya jam, nama, hari (Senin sampai Minggu), jenis suara, dan jumlah bunyi (1, 2, 3, atau 5 kali)
+- **Profil jadwal**: buat beberapa profil, misalnya Hari Biasa dan Hari Ulangan. Hanya profil yang aktif yang berbunyi. Bisa ditambah, diduplikat, diganti nama, dan dihapus
+- **Jenis suara**: 6 suara bawaan (bel klasik, ding dong, chime, bel elektrik, gong, sirene) dan unggah suara sendiri (mp3, wav, ogg, maksimal 8 MB)
+- **Simpan**: perubahan baru berlaku setelah klik Simpan, dan bisa dibatalkan sebelum itu
+- **Bel berikutnya**: jam berjalan, hitung mundur, dan daftar bel hari ini
+- **Atur hari massal**: terapkan satu set hari ke semua bel dalam profil
+- **Tes bel dan volume**: tombol Coba di tiap bel, tombol Hentikan, dan pengatur volume
+- **Cadangan jadwal**: salin jadwal sebagai teks dan pulihkan di komputer lain (file suara unggahan tidak ikut)
 
-Kalau ingin membangun sendiri di Windows: pasang Node.js, lalu `npm install` dan `npm run dist`. Hasilnya di folder `dist/`. Untuk mencoba tanpa membangun: `npm start`.
+## Berjalan di latar belakang
+- Tidak melambat saat jendela di-minimize
+- Komputer tidak masuk mode sleep selama aplikasi jalan (layar tetap boleh mati)
+- Tombol close menyembunyikan aplikasi ke ikon tray dan bel tetap berbunyi. Untuk menutup total, klik kanan ikon tray lalu pilih **Keluar**
+- Menu tray **Jalankan saat Windows menyala** membuat aplikasi hidup otomatis
+- Suara langsung aktif tanpa perlu klik
 
-Windows mungkin menampilkan peringatan SmartScreen karena aplikasi tidak ditandatangani. Klik **More info**, lalu **Run anyway**.
+## Lokasi data
+Jadwal dan suara unggahan tersimpan di `%APPDATA%\Bel Sekolah\` (`Local Storage` untuk jadwal, `IndexedDB` untuk suara). Versi Setup dan Portable memakai data yang sama di komputer yang sama.
 
-## Versi web (tanpa pasang)
-Buka `src/index.html` di Chrome atau Edge, klik sekali di halaman untuk mengaktifkan suara, dan biarkan tab terbuka.
-Browser bisa menunda tab yang di-minimize, jadi untuk pemakaian harian pakai aplikasi Windows.
-
-## Cara pakai
-1. Atur jadwal di profil (Hari Biasa, Hari Ulangan, atau profil baru), lalu klik **Simpan**.
-2. Pilih profil yang berbunyi dengan tombol **Jadikan profil aktif**.
-3. Jam mengikuti jam sistem komputer.
-
-## Struktur project
+## Untuk pengembang
 ```
-electron/main.js   pembungkus aplikasi Windows (tray, anti-sleep, tanpa throttle)
+electron/main.js   pembungkus Electron (tray, anti-sleep, tanpa throttle)
 build/icon.png     ikon aplikasi
-package.json      pengaturan Electron dan pembuat .exe
-.github/workflows/build-windows.yml   pembuat .exe otomatis
-src/               aplikasi web itu sendiri
-  index.html       kerangka halaman (hanya markup)
-  css/style.css    semua tampilan dan tema terang/gelap
+package.json       pengaturan Electron dan pembuat .exe
+.github/workflows/build-windows.yml   build .exe di GitHub Actions
+src/               aplikasi web
+  index.html       kerangka halaman
+  css/style.css    tampilan dan tema terang/gelap
   js/
-    util.js         konstanta (nama hari, suara bawaan) dan fungsi kecil
-    storage.js      data jadwal, simpan/muat (localStorage), file suara (IndexedDB)
-    audio.js        mesin suara: membuat suara bawaan dan memutar suara unggahan
-    scheduler.js    penjadwal: membaca jam komputer dan membunyikan bel
-    ui.js           menggambar layar dan menangani klik
-    app.js          titik awal, menyalakan ui lalu penjadwal
+    util.js        konstanta dan fungsi kecil
+    storage.js     data jadwal, simpan/muat, file suara
+    audio.js       mesin suara
+    scheduler.js   penjadwal: baca jam komputer, bunyikan bel
+    ui.js          layar dan tombol
+    app.js         titik awal
 ```
-
-Urutan `<script>` di `index.html` penting karena tiap file memakai file di atasnya.
-Semua file berbagi satu objek global `Bel` (bukan ES module, supaya tetap bisa dibuka dari `file://`).
-
-Alur data: `ui.js` mengubah `Bel.store.state` (draft). Tombol Simpan menyalinnya ke `Bel.store.saved`.
-`scheduler.js` hanya membaca `saved` dari profil yang aktif.
-
-## Fitur
-- Jadwal per bel: jam, nama, hari, jenis suara, jumlah bunyi
-- 6 suara bawaan dan unggah suara sendiri (mp3, wav, ogg, maksimal 8 MB)
-- Beberapa profil jadwal dan cadangan jadwal dalam bentuk teks
-- Data tersimpan di komputer tersebut (penyimpanan browser/aplikasi)
+- Jalankan: `npm install`, lalu `npm start`
+- Bangun .exe: `npm run dist` (hasil di `dist/`)
+- Rilis: push tag, misalnya `git tag v1.0.0 && git push origin v1.0.0`, maka GitHub Actions membangun dan melampirkan .exe ke Release
+- Urutan `<script>` di `src/index.html` penting karena tiap file memakai file di atasnya. Semua berbagi satu objek global `Bel` (bukan ES module)
+- Alur data: `ui.js` mengubah `Bel.store.state` (draft), Simpan menyalinnya ke `Bel.store.saved`, dan `scheduler.js` hanya membaca `saved` dari profil aktif
