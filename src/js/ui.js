@@ -7,6 +7,8 @@
   var u = B.util, st = B.store, $ = u.$, esc = u.esc, pad = u.pad;
   var DAYS = u.DAYS, BUILTIN = u.BUILTIN;
   var ui = B.ui = {};
+  // true = sedang terkunci dan aksi harus dibatalkan (lihat lockui.js)
+  function locked() { return B.lockui && B.lockui.guard(); }
 
   /* ---------- Pemberitahuan kecil ---------- */
   var toastT;
@@ -14,6 +16,7 @@
     var t = $("#toast"); t.textContent = msg; t.hidden = false;
     clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 2800);
   }
+  B.toast = toast;
 
   /* ---------- Jam, bel berikutnya, jadwal hari ini ---------- */
   function renderClock(now) {
@@ -104,6 +107,7 @@
     $("#activate").disabled = isActive && st.state.activeId === p.id;
     $("#activate").textContent = isActive ? "Profil ini sedang aktif" : "Jadikan profil aktif";
     $("#delProfile").disabled = st.state.profiles.length < 2;
+    if (B.lockui) B.lockui.apply();
   }
   function renderSounds() {
     var h = '<div class="sub-h" style="margin-top:0">Bawaan</div>' + BUILTIN.map(function (s) {
@@ -114,6 +118,7 @@
       return '<div class="srow"><span class="n">' + esc(s.name) + '</span><span class="acts"><button type="button" class="btn sm sp" data-id="' + s.id + '">Putar</button><button type="button" class="btn sm danger sd" data-id="' + s.id + '">Hapus</button></span></div>';
     }).join("") : '<div class="muted">Belum ada. Unggah file suara Anda di bawah.</div>';
     $("#sounds").innerHTML = h;
+    if (B.lockui) B.lockui.apply();
   }
   function renderBackup() { $("#backup").value = JSON.stringify({ activeId: st.saved.activeId, profiles: st.saved.profiles }); }
   function renderAll() { renderEditor(); renderSounds(); renderToday(); renderBackup(); }
@@ -128,22 +133,26 @@
 
   /* ---------- Aksi: simpan dan profil ---------- */
   function save() {
+    if (locked()) return;
     toast(st.save() ? "Jadwal disimpan" : "Gagal menyimpan: penyimpanan browser diblokir");
     renderAll();
   }
   function bindProfiles() {
     $("#save").addEventListener("click", save);
     $("#revert").addEventListener("click", function () {
+      if (locked()) return;
       st.state = u.clone(st.saved);
       if (!st.profile(st.state, st.viewId)) st.viewId = st.state.activeId;
       renderAll(); toast("Perubahan dibatalkan");
     });
-    $("#pname").addEventListener("input", function (e) { st.viewProfile().name = e.target.value; renderProfiles(); renderDirty(); });
+    $("#pname").addEventListener("input", function (e) { if (locked()) return; st.viewProfile().name = e.target.value; renderProfiles(); renderDirty(); });
     $("#addProfile").addEventListener("click", function () {
+      if (locked()) return;
       var p = { id: u.uid(), name: "Profil baru", items: [] };
       st.state.profiles.push(p); st.viewId = p.id; renderEditor(); $("#pname").focus(); $("#pname").select();
     });
     $("#dup").addEventListener("click", function () {
+      if (locked()) return;
       var src = st.viewProfile(), p = u.clone(src);
       p.id = u.uid(); p.name = src.name + " (salinan)";
       p.items.forEach(function (i) { i.id = u.uid(); });
@@ -151,6 +160,7 @@
     });
     var delArmed = false;
     $("#delProfile").addEventListener("click", function (e) {
+      if (locked()) return;
       if (st.state.profiles.length < 2) return;
       if (!delArmed) {
         delArmed = true; e.target.textContent = "Klik lagi untuk menghapus";
@@ -163,6 +173,8 @@
       st.viewId = st.state.profiles[0].id; renderEditor(); toast("Profil dihapus. Klik Simpan untuk menetapkan.");
     });
     $("#activate").addEventListener("click", function () {
+      // Saat terkunci, ganti profil aktif hanya boleh bila diizinkan di pengaturan kunci.
+      if (B.lock.isLocked() && !B.lock.allowSwitch()) { locked(); return; }
       st.state.activeId = st.viewId;
       if (st.profile(st.saved, st.viewId)) {
         // Profil sudah tersimpan: cukup ganti yang aktif, draft lain tidak ikut tersimpan.
@@ -185,6 +197,7 @@
   }
   function bindRows() {
     $("#addBell").addEventListener("click", function () {
+      if (locked()) return;
       var p = st.viewProfile(), last = p.items.length ? p.items[p.items.length - 1] : null;
       var it = B.model.item("07:00", "", last ? last.days.slice() : B.model.WD.slice(), last ? last.sound : "b:klasik", 1);
       p.items.push(it); st.sortItems(p); renderEditor();
@@ -193,11 +206,13 @@
 
     $("#bulkDays").addEventListener("click", function (e) {
       var c = e.target.closest(".chip"); if (!c) return;
+      if (locked()) return;
       var d = +c.dataset.d, i = bulk.indexOf(d);
       if (i >= 0) bulk.splice(i, 1); else bulk.push(d);
       renderBulk();
     });
     $("#bulkApply").addEventListener("click", function () {
+      if (locked()) return;
       if (!bulk.length) { toast("Pilih minimal satu hari"); return; }
       st.viewProfile().items.forEach(function (i) { i.days = bulk.slice(); });
       renderEditor(); toast("Hari diterapkan ke semua bel");
@@ -206,9 +221,11 @@
     var rows = $("#rows");
     rows.addEventListener("input", function (e) {
       if (!e.target.classList.contains("l")) return;
+      if (locked()) return;
       var it = findItem(e.target); if (it) { it.label = e.target.value; renderDirty(); }
     });
     rows.addEventListener("change", function (e) {
+      if (locked()) return;
       var it = findItem(e.target); if (!it) return;
       var c = e.target.classList;
       if (c.contains("t")) { if (e.target.value) it.time = e.target.value; st.sortItems(st.viewProfile()); renderEditor(); return; }
@@ -219,6 +236,7 @@
     });
     rows.addEventListener("click", function (e) {
       var it = findItem(e.target); if (!it) return;
+      if (!e.target.closest(".pv") && locked()) return; // tombol Coba tetap boleh saat terkunci
       var chip = e.target.closest(".chip");
       if (chip) {
         var d = +chip.dataset.d, i = it.days.indexOf(d);
@@ -240,7 +258,7 @@
 
   /* ---------- Aksi: suara ---------- */
   async function addFile(f) {
-    if (!f) return;
+    if (!f || locked()) return;
     if (f.type.indexOf("audio") !== 0 && !/\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(f.name)) { toast("File harus berupa suara (mp3, wav, ogg)"); return; }
     if (f.size > 8 * 1024 * 1024) { toast("File terlalu besar. Maksimal 8 MB"); return; }
     var id = u.uid(), name = f.name.replace(/\.[^.]+$/, "").slice(0, 40) || "Suara saya";
@@ -256,6 +274,7 @@
       if (sp) { B.audio.ensure(); renderStatus(); B.audio.ring(sp.dataset.id, 1, st.soundName(sp.dataset.id)); return; }
       var sd = e.target.closest(".sd");
       if (!sd) return;
+      if (locked()) return;
       if (!sd.dataset.armed) {
         sd.dataset.armed = "1"; sd.textContent = "Yakin?";
         setTimeout(function () { sd.dataset.armed = ""; sd.textContent = "Hapus"; }, 2500);
@@ -301,6 +320,7 @@
       try { navigator.clipboard.writeText(ta.value).then(function () { toast("Cadangan disalin"); }, fallback); } catch (e) { fallback(); }
     });
     $("#restoreBackup").addEventListener("click", function () {
+      if (locked()) return;
       try {
         var o = JSON.parse($("#backup").value);
         if (!o || !Array.isArray(o.profiles) || !o.profiles.length) throw new Error("tidak valid");
@@ -327,6 +347,7 @@
   }
 
   /* ---------- Mulai ---------- */
+  ui.render = renderAll;
   ui.init = function () {
     // Sambungkan mesin suara dan penjadwal ke layar.
     B.audio.hooks.ringing = renderRinging;

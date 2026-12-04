@@ -4,6 +4,7 @@
  *  - komputer tidak masuk mode sleep selama aplikasi jalan (powerSaveBlocker)
  *  - suara boleh berbunyi tanpa klik dulu
  *  - tombol close menyembunyikan ke tray, bukan menutup; keluar lewat menu tray
+ *  - alat pengembang (F12) dimatikan di versi terpasang agar kunci jadwal tidak mudah dilewati
  *  - bisa dijalankan otomatis saat Windows menyala (menu tray)
  */
 const { app, BrowserWindow, Tray, Menu, powerSaveBlocker, nativeImage } = require("electron");
@@ -28,7 +29,11 @@ function createWindow() {
     title: "Bel Sekolah",
     icon: path.join(__dirname, "..", "build", "icon.png"),
     autoHideMenuBar: true,
-    webPreferences: { backgroundThrottling: false }
+    webPreferences: {
+      backgroundThrottling: false,
+      // Di versi terpasang, alat pengembang dimatikan agar kunci jadwal tidak mudah dilewati.
+      devTools: !app.isPackaged
+    }
   });
   win.loadFile(path.join(__dirname, "..", "src", "index.html"));
   win.on("close", function (e) {
@@ -54,6 +59,7 @@ function buildTrayMenu() {
 app.whenReady().then(function () {
   // Cegah komputer sleep selama aplikasi berjalan. Layar tetap boleh mati.
   powerSaveBlocker.start("prevent-app-suspension");
+  if (app.isPackaged) Menu.setApplicationMenu(null);
   createWindow();
 
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, "..", "build", "icon.png")).resize({ width: 16, height: 16 }));

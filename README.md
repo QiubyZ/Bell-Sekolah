@@ -38,6 +38,9 @@ Kiri: jenis suara bawaan dan suara unggahan sendiri. Kanan: cadangan jadwal.
 - **Bel berikutnya**: jam berjalan, hitung mundur, dan daftar bel hari ini
 - **Atur hari massal**: terapkan satu set hari ke semua bel dalam profil
 - **Tes bel dan volume**: tombol Coba di tiap bel, tombol Hentikan, dan pengatur volume
+- **Kunci jadwal (password)**: jadwal bisa dikunci supaya tidak terubah sembarangan. Klik **Atur kunci jadwal** untuk membuat password, edit jadwal seperti biasa, lalu klik **Kunci sekarang** setelah selesai. Saat terkunci semua tombol edit mati, tetapi bel tetap berbunyi, tombol Coba dan volume tetap bisa dipakai, dan ganti profil aktif boleh (bisa dimatikan di **Pengaturan kunci**). Untuk mengedit lagi klik **Terkunci. Buka kunci** dan masukkan password
+- **Kode pemulihan**: saat membuat password muncul kode 12 karakter (sekali saja). Kalau lupa password, klik **Lupa password?** dan masukkan kode itu; password lama dihapus dan jadwal tidak hilang
+- **Pengaman tambahan**: kunci otomatis setelah 10 menit tanpa aktivitas (bila tidak ada perubahan yang belum disimpan), dan 5 kali salah password berarti harus menunggu 30 detik
 - **Cadangan jadwal**: salin jadwal sebagai teks dan pulihkan di komputer lain (file suara unggahan tidak ikut)
 
 ## Berjalan di latar belakang
@@ -46,6 +49,10 @@ Kiri: jenis suara bawaan dan suara unggahan sendiri. Kanan: cadangan jadwal.
 - Tombol close menyembunyikan aplikasi ke ikon tray dan bel tetap berbunyi. Untuk menutup total, klik kanan ikon tray lalu pilih **Keluar**
 - Menu tray **Jalankan saat Windows menyala** membuat aplikasi hidup otomatis
 - Suara langsung aktif tanpa perlu klik
+
+## Tentang kunci
+Password disimpan sebagai hash (PBKDF2), bukan teks asli, dan status terkunci tetap berlaku setelah aplikasi dibuka ulang.
+Kunci ini mencegah jadwal terubah oleh orang lain yang memakai aplikasi, bukan enkripsi. Orang yang bisa membuka folder data komputer ini masih bisa menghapus datanya. Di aplikasi Windows yang terpasang, F12 dan menu pengembang dimatikan agar kunci tidak mudah dilewati.
 
 ## Lokasi data
 Jadwal dan suara unggahan tersimpan di `%APPDATA%\Bel Sekolah\` (`Local Storage` untuk jadwal, `IndexedDB` untuk suara). Versi Setup dan Portable memakai data yang sama di komputer yang sama.
@@ -62,9 +69,11 @@ src/               aplikasi web
   js/
     util.js        konstanta dan fungsi kecil
     storage.js     data jadwal, simpan/muat, file suara
+    lock.js        logika kunci: hash password, kode pemulihan, batas percobaan
     audio.js       mesin suara
     scheduler.js   penjadwal: baca jam komputer, bunyikan bel
     ui.js          layar dan tombol
+    lockui.js      tombol Kunci, dialog password, mematikan tombol edit saat terkunci
     app.js         titik awal
 ```
 - Jalankan: `npm install`, lalu `npm start`

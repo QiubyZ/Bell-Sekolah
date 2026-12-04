@@ -10,7 +10,11 @@
 <div class="wrap">
   <div class="topbar">
     <div class="brand">Bel Sekolah</div>
-    <button class="pill" id="status" type="button"><span class="dot"></span><span id="statusTxt">Bel belum aktif. Klik untuk mengaktifkan</span></button>
+    <div class="tbar-right">
+      <button class="pill lockpill" id="lockBtn" type="button"></button>
+      <button class="pill" id="lockSet" type="button" hidden>Pengaturan kunci</button>
+      <button class="pill" id="status" type="button"><span class="dot"></span><span id="statusTxt">Bel belum aktif. Klik untuk mengaktifkan</span></button>
+    </div>
   </div>
 
   <section class="hero">
@@ -58,7 +62,7 @@
       </div>
     </aside>
 
-    <section class="card editor">
+    <section class="card editor" id="editor">
       <div class="ed-top">
         <input class="pn" id="pname" type="text" aria-label="Nama profil" maxlength="40">
         <div class="ed-acts">
@@ -82,14 +86,27 @@
     </section>
   </section>
 </div>
+<dialog id="lockDlg" aria-labelledby="lockTitle">
+  <form id="lockForm" novalidate>
+    <h2 id="lockTitle"></h2>
+    <div id="lockBody"></div>
+    <p class="err" id="lockErr" role="alert"></p>
+    <div class="dlg-acts">
+      <button type="button" class="btn" id="lockCancel">Batal</button>
+      <button type="submit" class="btn primary" id="lockOk">OK</button>
+    </div>
+  </form>
+</dialog>
 <div class="toast" id="toast" hidden></div>
 
 <!-- Urutan penting: setiap file memakai yang di atasnya. Bukan ES module supaya bisa dibuka langsung dari file:// -->
 <script src="js/util.js"></script>
 <script src="js/storage.js"></script>
+<script src="js/lock.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/scheduler.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/lockui.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
