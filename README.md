@@ -83,6 +83,6 @@ src/               aplikasi web
 ```
 - Jalankan: `npm install`, lalu `npm start`
 - Bangun .exe: `npm run dist` (hasil di `dist/`)
-- Rilis: jalankan workflow **Build Windows** (tab Actions, Run workflow). Hasilnya otomatis jadi Release `v<versi di package.json>` dengan .exe terlampir. Naikkan `version` di `package.json` untuk rilis baru
+- Rilis otomatis: setiap push ke `main` yang mengubah `src/`, `electron/`, `build/`, atau `package.json` membangun .exe dan membuat Release baru (versi = major.minor di `package.json` + nomor build, mis. `v1.1.7`). Perubahan README atau gambar tidak memicu build. Naikkan major atau minor di `package.json` untuk rilis besar
 - Urutan `<script>` di `src/index.html` penting karena tiap file memakai file di atasnya. Semua berbagi satu objek global `Bel` (bukan ES module)
 - Alur data: `ui.js` mengubah `Bel.store.state` (draft), Simpan menyalinnya ke `Bel.store.saved`, dan `scheduler.js` hanya membaca `saved` dari profil aktif

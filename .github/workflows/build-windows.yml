@@ -1,9 +1,21 @@
 name: Build Windows
 
+# Setiap perubahan pada aplikasi yang masuk ke main otomatis dibangun dan dirilis.
+# Perubahan yang hanya menyentuh README atau gambar tidak memicu build.
 on:
   workflow_dispatch:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths:
+      - "src/**"
+      - "electron/**"
+      - "build/**"
+      - "package.json"
+      - ".github/workflows/build-windows.yml"
+
+concurrency:
+  group: build-windows
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -12,24 +24,37 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      # Versi rilis = major.minor dari package.json + nomor build, mis. 1.1.7.
+      # Naikkan major atau minor di package.json untuk rilis besar. Tidak ada commit balik.
+      - name: Tentukan versi
+        id: ver
+        shell: bash
+        run: |
+          base=$(node -p "require('./package.json').version.split('.').slice(0,2).join('.')")
+          v="$base.${{ github.run_number }}"
+          npm version "$v" --no-git-tag-version --allow-same-version
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+
       - run: npm install
       - run: npm run dist
+
       - uses: actions/upload-artifact@v4
         with:
           name: Bel-Sekolah-Windows
-          path: |
-            dist/*.exe
-      - name: Baca versi
-        id: ver
-        shell: bash
-        run: echo "v=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+          path: dist/*.exe
+          if-no-files-found: error
+
       - name: Buat Release dan lampirkan .exe
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.v }}
           name: Bel Sekolah v${{ steps.ver.outputs.v }}
           target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          make_latest: true
           files: dist/*.exe
