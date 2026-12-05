@@ -29,6 +29,7 @@
     else btn.innerHTML = ICON_OPEN + "<span>Terbuka. Kunci sekarang</span>";
     $("#lockSet").hidden = !(has && !locked);
     $("#editor").classList.toggle("is-locked", locked);
+    if (locked) { $("#addForm").hidden = true; $("#addBell").setAttribute("aria-expanded", "false"); }
 
     $("#save").hidden = locked;
     $("#revert").hidden = locked || !st.isDirty();

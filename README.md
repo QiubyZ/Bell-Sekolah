@@ -36,6 +36,10 @@ Kiri: jenis suara bawaan dan suara unggahan sendiri. Kanan: cadangan jadwal.
 - **Jenis suara**: 6 suara bawaan (bel klasik, ding dong, chime, bel elektrik, gong, sirene) dan unggah suara sendiri (mp3, wav, ogg, maksimal 8 MB)
 - **Simpan**: perubahan baru berlaku setelah klik Simpan, dan bisa dibatalkan sebelum itu
 - **Bel berikutnya**: jam berjalan, hitung mundur, dan daftar bel hari ini
+- **Pratinjau hari berikutnya**: di samping judul "Jadwal hari ini" ada tombol Besok dan nama 5 hari berikutnya untuk melihat jadwal hari itu (profil aktif)
+- **Urutkan daftar bel**: berdasarkan Waktu, atau Hari lalu waktu (dikelompokkan, mis. "Senin sampai Kamis" dan "Jumat"). Pilihan diingat
+- **Tambah bel dengan konfirmasi**: tombol Tambah bel membuka form terpisah; bel baru masuk ke daftar hanya setelah klik **Tambahkan ke jadwal**, lalu barisnya disorot agar mudah ditemukan
+- **Kolom jam ala Windows**: klik muncul daftar jam (tiap 5 menit), atau ketik langsung (7, 730, 0730, 7:30, 7.30, menit bebas seperti 09:37). Daftar otomatis loncat ke jam yang cocok, panah atas/bawah dan Enter untuk memilih
 - **Atur hari massal**: terapkan satu set hari ke semua bel dalam profil
 - **Tes bel dan volume**: tombol Coba di tiap bel, tombol Hentikan, dan pengatur volume
 - **Kunci jadwal (password)**: jadwal bisa dikunci supaya tidak terubah sembarangan. Klik **Atur kunci jadwal** untuk membuat password, edit jadwal seperti biasa, lalu klik **Kunci sekarang** setelah selesai. Saat terkunci semua tombol edit mati, tetapi bel tetap berbunyi, tombol Coba dan volume tetap bisa dipakai, dan ganti profil aktif boleh (bisa dimatikan di **Pengaturan kunci**). Untuk mengedit lagi klik **Terkunci. Buka kunci** dan masukkan password
@@ -69,6 +73,7 @@ src/               aplikasi web
   js/
     util.js        konstanta dan fungsi kecil
     storage.js     data jadwal, simpan/muat, file suara
+    timefield.js   kolom jam dengan daftar dan ketik manual
     lock.js        logika kunci: hash password, kode pemulihan, batas percobaan
     audio.js       mesin suara
     scheduler.js   penjadwal: baca jam komputer, bunyikan bel

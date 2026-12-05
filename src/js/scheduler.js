@@ -4,6 +4,7 @@
  *  Bel.scheduler.start()         mulai berjalan (cek tiap 0,5 detik)
  *  Bel.scheduler.nextBell(now)   bel berikutnya {it, dt, off} atau null
  *  Bel.scheduler.todayItems(now) bel aktif untuk hari ini
+ *  Bel.scheduler.itemsOn(date)   bel aktif untuk hari pada tanggal itu (hari ini atau hari berikutnya)
  *  Bel.scheduler.hooks.tick(now) dipanggil tiap tick, untuk memperbarui layar
  *  Bel.scheduler.hooks.minute()  dipanggil tiap pergantian menit
  *  Bel.scheduler.hooks.fired(hm, item) dipanggil saat bel berbunyi
@@ -29,11 +30,14 @@
     sch.hooks.fired(hm, it);
   }
 
-  sch.todayItems = function (now) {
+  // Bel aktif pada hari dari tanggal d (profil aktif), urut jam.
+  sch.itemsOn = function (d) {
     var p = activeProfile();
     if (!p) return [];
-    return p.items.filter(function (i) { return i.on && i.days.indexOf(now.getDay()) >= 0; });
+    return p.items.filter(function (i) { return i.on && i.days.indexOf(d.getDay()) >= 0; })
+      .sort(function (a, b) { return a.time < b.time ? -1 : a.time > b.time ? 1 : 0; });
   };
+  sch.todayItems = function (now) { return sch.itemsOn(now); };
 
   sch.nextBell = function (now) {
     var p = activeProfile();

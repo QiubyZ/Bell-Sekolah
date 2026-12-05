@@ -27,7 +27,8 @@
       <div class="muted" id="lastRing" style="margin-top:10px"></div>
     </div>
     <div class="card">
-      <div class="today-h"><h2>Jadwal hari ini</h2><span class="muted" id="activeName"></span></div>
+      <div class="today-h"><h2 id="todayTitle">Jadwal hari ini</h2><div class="daytabs" id="dayTabs" role="tablist" aria-label="Pilih hari"></div></div>
+      <div class="muted today-sub" id="activeName"></div>
       <ul class="today" id="today"></ul>
     </div>
   </section>
@@ -80,8 +81,35 @@
         <div class="days" id="bulkDays"></div>
         <button class="btn sm" id="bulkApply" type="button">Terapkan</button>
       </div>
+      <div class="toolbar">
+        <button class="btn primary" id="addBell" type="button" aria-expanded="false" aria-controls="addForm">+ Tambah bel</button>
+        <label class="sortlbl" for="sortSel">Urutkan
+          <select id="sortSel">
+            <option value="time">Waktu</option>
+            <option value="day">Hari, lalu waktu</option>
+          </select>
+        </label>
+      </div>
+      <form class="addform" id="addForm" hidden novalidate aria-label="Tambah bel baru">
+        <h3>Bel baru</h3>
+        <div class="r1">
+          <input class="t tf" id="af-time" type="text" inputmode="numeric" maxlength="5" autocomplete="off" role="combobox" aria-haspopup="listbox" aria-controls="tfPop" aria-expanded="false" aria-label="Jam bel" placeholder="07:00" data-next="#af-label">
+          <input class="l" id="af-label" type="text" placeholder="Nama bel, mis. Masuk kelas" aria-label="Nama bel" maxlength="60">
+        </div>
+        <div class="r2">
+          <div class="days" id="af-days" role="group" aria-label="Hari"></div>
+          <span class="grow"></span>
+          <select id="af-sound" aria-label="Jenis suara"></select>
+          <select id="af-repeat" aria-label="Jumlah bunyi"></select>
+          <button type="button" class="btn sm" id="af-test">Coba</button>
+        </div>
+        <div class="af-acts">
+          <span class="af-msg" id="af-msg" role="status"></span>
+          <button type="button" class="btn" id="af-close">Tutup</button>
+          <button type="submit" class="btn primary" id="af-ok">Tambahkan ke jadwal</button>
+        </div>
+      </form>
       <div class="rows" id="rows"></div>
-      <div><button class="btn primary" id="addBell" type="button">+ Tambah bel</button></div>
       <p class="help" style="margin:0">Biarkan tab ini tetap terbuka dan komputer tidak tidur agar bel berbunyi tepat waktu. Jadwal yang berbunyi adalah jadwal yang sudah disimpan.</p>
     </section>
   </section>
@@ -103,6 +131,7 @@
 <script src="js/util.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/lock.js"></script>
+<script src="js/timefield.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/scheduler.js"></script>
 <script src="js/ui.js"></script>

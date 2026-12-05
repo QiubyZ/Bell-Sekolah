@@ -34,19 +34,36 @@
       '<div class="c">' + esc(n.it.time) + " " + when + " · dalam " + cd + '</div>' +
       '<div class="muted">' + esc(st.soundName(n.it.sound)) + ", " + n.it.repeat + "x</div>";
   }
+  /* Jadwal di kartu kanan atas: hari ini, besok, dan 5 hari berikutnya (hanya pratinjau). */
+  var dayOff = 0, lastTabs = "";
+  function dateAt(now, off) { return new Date(now.getFullYear(), now.getMonth(), now.getDate() + off); }
+  function renderDayTabs(now) {
+    var html = "";
+    for (var off = 0; off < 7; off++) {
+      var d = dateAt(now, off);
+      var label = off === 0 ? "Hari ini" : off === 1 ? "Besok" : DAYS.filter(function (x) { return x.d === d.getDay(); })[0].n;
+      html += '<button type="button" role="tab" class="dtab" data-off="' + off + '" aria-selected="' + (off === dayOff) + '" title="' +
+        u.DAYNAMES[d.getDay()] + ", " + d.getDate() + '">' + label + "</button>";
+    }
+    if (html !== lastTabs) { $("#dayTabs").innerHTML = html; lastTabs = html; }
+  }
   function renderToday() {
     var now = new Date(), p = st.profile(st.saved, st.saved.activeId), ul = $("#today");
-    $("#activeName").textContent = p ? "Profil aktif: " + p.name : "";
+    var d = dateAt(now, dayOff), dn = u.DAYNAMES[d.getDay()];
+    renderDayTabs(now);
+    $("#todayTitle").textContent = dayOff === 0 ? "Jadwal hari ini" : dayOff === 1 ? "Jadwal besok" : "Jadwal hari " + dn;
+    $("#activeName").textContent = dn + ", " + d.toLocaleDateString("id-ID", { day: "numeric", month: "long" }) +
+      (p ? " · Profil aktif: " + p.name : "") + (dayOff > 0 ? " · pratinjau" : "");
     if (!p) { ul.innerHTML = ""; return; }
     var hm = pad(now.getHours()) + ":" + pad(now.getMinutes());
-    var list = B.scheduler.todayItems(now);
+    var list = B.scheduler.itemsOn(d);
     if (!list.length) {
-      ul.innerHTML = '<li class="muted" style="display:block">Tidak ada bel untuk hari ' + u.DAYNAMES[now.getDay()] + " pada profil ini.</li>";
+      ul.innerHTML = '<li class="muted" style="display:block">Tidak ada bel untuk hari ' + dn + " pada profil ini.</li>";
       return;
     }
-    var nxt = list.filter(function (i) { return i.time > hm; })[0];
+    var nxt = dayOff === 0 ? list.filter(function (i) { return i.time > hm; })[0] : null;
     ul.innerHTML = list.map(function (i) {
-      var cls = i.time <= hm ? "past" : (nxt && nxt.id === i.id ? "nx" : "");
+      var cls = dayOff > 0 ? "" : i.time <= hm ? "past" : (nxt && nxt.id === i.id ? "nx" : "");
       return '<li class="' + cls + '"><span class="tm">' + i.time + "</span><span>" + esc(i.label || "Bel") + "</span>" +
         '<span class="muted">' + esc(st.soundName(i.sound)) + (i.repeat > 1 ? " ×" + i.repeat : "") + "</span></li>";
     }).join("");
@@ -67,10 +84,52 @@
       return '<option value="' + esc(s.id) + '"' + (s.id === sel ? " selected" : "") + ">" + esc(s.name) + "</option>";
     }).join("");
   }
+  /* ---------- Urutan daftar bel (hanya tampilan, data tidak berubah) ---------- */
+  var DAYORDER = [1, 2, 3, 4, 5, 6, 0];
+  var UIKEY = "belsekolah.ui.v1", sortMode = "time";
+  try { var up = JSON.parse(localStorage.getItem(UIKEY)); if (up && (up.sort === "day" || up.sort === "time")) sortMode = up.sort; } catch (e) {}
+  function byTime(a, b) { return a.time < b.time ? -1 : a.time > b.time ? 1 : 0; }
+  function daySig(it) { return DAYORDER.filter(function (d) { return it.days.indexOf(d) >= 0; }); }
+  function dayLabel(sig) {
+    if (!sig.length) return "Tanpa hari (tidak berbunyi)";
+    if (sig.length === 7) return "Setiap hari";
+    var pos = sig.map(function (d) { return DAYORDER.indexOf(d); });
+    var run = pos.every(function (x, i) { return i === 0 || x === pos[i - 1] + 1; });
+    if (run && sig.length > 2) return u.DAYNAMES[sig[0]] + " sampai " + u.DAYNAMES[sig[sig.length - 1]];
+    return sig.map(function (d) { return u.DAYNAMES[d]; }).join(", ");
+  }
+  function orderedHtml(items) {
+    if (sortMode !== "day") return items.slice().sort(byTime).map(rowHtml).join("");
+    var groups = {}, keys = [];
+    items.forEach(function (it) {
+      var sig = daySig(it), k = sig.join(",");
+      if (!groups[k]) { groups[k] = { sig: sig, items: [] }; keys.push(k); }
+      groups[k].items.push(it);
+    });
+    keys.sort(function (a, b) {
+      var A = groups[a].sig, B2 = groups[b].sig;
+      if (!A.length || !B2.length) return A.length ? -1 : B2.length ? 1 : 0;      // tanpa hari di paling bawah
+      var pa = DAYORDER.indexOf(A[0]), pb = DAYORDER.indexOf(B2[0]);
+      return pa - pb || B2.length - A.length;
+    });
+    return keys.map(function (k) {
+      var g = groups[k];
+      return '<h3 class="grp">' + esc(dayLabel(g.sig)) + ' <span class="muted">' + g.items.length + " bel</span></h3>" + g.items.sort(byTime).map(rowHtml).join("");
+    }).join("");
+  }
+  // Beri tanda dan gulir ke baris, agar mudah ditemukan setelah daftar tersusun ulang.
+  function flashRow(id, block) {
+    var el = document.querySelector('.row[data-id="' + id + '"]'); if (!el) return;
+    var rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ block: block || "center", behavior: rm ? "auto" : "smooth" });
+    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+    setTimeout(function () { el.classList.remove("flash"); }, 2600);
+  }
+
   function rowHtml(it) {
     var id = it.id;
     return '<article class="row' + (it.on ? "" : " off") + '" data-id="' + id + '">' +
-      '<div class="r1"><input class="t" id="t-' + id + '" type="time" value="' + it.time + '" aria-label="Jam bel">' +
+      '<div class="r1"><input class="t tf" id="t-' + id + '" type="text" inputmode="numeric" maxlength="5" autocomplete="off" role="combobox" aria-haspopup="listbox" aria-controls="tfPop" aria-expanded="false" value="' + it.time + '" aria-label="Jam bel">' +
       '<input class="l" id="l-' + id + '" type="text" value="' + esc(it.label) + '" placeholder="Nama bel, mis. Masuk kelas" aria-label="Nama bel">' +
       '<label class="sw"><input class="on" id="o-' + id + '" type="checkbox"' + (it.on ? " checked" : "") + "><span>Aktif</span></label></div>" +
       '<div class="r2"><div class="days" role="group" aria-label="Hari">' +
@@ -98,9 +157,11 @@
   function renderEditor() {
     var p = st.viewProfile();
     $("#pname").value = p.name;
+    $("#sortSel").value = sortMode;
     $("#rows").innerHTML = p.items.length
-      ? p.items.map(rowHtml).join("")
+      ? orderedHtml(p.items)
       : '<div class="empty">Belum ada bel di profil ini. Klik "Tambah bel" untuk membuat yang pertama.</div>';
+    renderAddForm();
     renderProfiles();
     renderDirty();
     var isActive = st.saved.activeId === p.id;
@@ -195,13 +256,73 @@
     var r = el.closest(".row"); if (!r) return null;
     return st.viewProfile().items.filter(function (i) { return i.id === r.dataset.id; })[0];
   }
-  function bindRows() {
+  /* ---------- Form tambah bel: bel baru baru masuk ke daftar setelah dikonfirmasi ---------- */
+  var af = { time: "07:00", label: "", days: B.model.WD.slice(), sound: "b:klasik", repeat: 1 };
+  function renderAddForm() {
+    if (!af.time) af.time = "07:00";
+    if (!BUILTIN.concat(st.state.sounds).some(function (s) { return s.id === af.sound; })) af.sound = "b:klasik";
+    var t = $("#af-time"); if (document.activeElement !== t) t.value = af.time;
+    var l = $("#af-label"); if (document.activeElement !== l) l.value = af.label;
+    $("#af-days").innerHTML = DAYS.map(function (d) {
+      return '<button type="button" class="chip" data-d="' + d.d + '" aria-pressed="' + (af.days.indexOf(d.d) >= 0) + '">' + d.n + "</button>";
+    }).join("");
+    $("#af-sound").innerHTML = soundOptions(af.sound);
+    $("#af-repeat").innerHTML = [1, 2, 3, 5].map(function (n) { return '<option value="' + n + '"' + (n === af.repeat ? " selected" : "") + ">" + n + "x bunyi</option>"; }).join("");
+  }
+  function showAddForm(on) {
+    $("#addForm").hidden = !on;
+    $("#addBell").setAttribute("aria-expanded", String(on));
+    if (on) { renderAddForm(); $("#af-msg").textContent = ""; $("#af-time").focus(); }
+  }
+  function bindAddForm() {
+    var form = $("#addForm");
     $("#addBell").addEventListener("click", function () {
       if (locked()) return;
-      var p = st.viewProfile(), last = p.items.length ? p.items[p.items.length - 1] : null;
-      var it = B.model.item("07:00", "", last ? last.days.slice() : B.model.WD.slice(), last ? last.sound : "b:klasik", 1);
-      p.items.push(it); st.sortItems(p); renderEditor();
-      var inp = $("#l-" + it.id); if (inp) { inp.focus(); inp.scrollIntoView({ block: "center" }); }
+      showAddForm(form.hidden);
+    });
+    $("#af-close").addEventListener("click", function () { showAddForm(false); $("#addBell").focus(); });
+    form.addEventListener("input", function (e) { if (e.target.id === "af-label") af.label = e.target.value; });
+    form.addEventListener("change", function (e) {
+      if (e.target.id === "af-time" && /^\d\d:\d\d$/.test(e.target.value)) af.time = e.target.value;
+      if (e.target.id === "af-sound") af.sound = e.target.value;
+      if (e.target.id === "af-repeat") af.repeat = +e.target.value;
+    });
+    $("#af-days").addEventListener("click", function (e) {
+      var c = e.target.closest(".chip"); if (!c) return;
+      var d = +c.dataset.d, i = af.days.indexOf(d);
+      if (i >= 0) af.days.splice(i, 1); else af.days.push(d);
+      c.setAttribute("aria-pressed", String(i < 0));
+    });
+    $("#af-test").addEventListener("click", function () { B.audio.ensure(); renderStatus(); B.audio.ring(af.sound, af.repeat, af.label || "Tes bel"); });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (locked()) return;
+      var msg = $("#af-msg"), t = B.timefield.parse($("#af-time").value);
+      if (!t) { msg.textContent = "Isi jam dulu, mis. 07:30 atau 730."; $("#af-time").focus(); return; }
+      if (!af.days.length) { msg.textContent = "Pilih minimal satu hari."; return; }
+      af.time = t;
+      var p = st.viewProfile();
+      var it = B.model.item(t, af.label.trim(), af.days.slice(), af.sound, af.repeat);
+      p.items.push(it); st.sortItems(p);
+      var added = t + (it.label ? " " + it.label : "");
+      af.label = ""; $("#af-label").value = "";
+      renderEditor();
+      flashRow(it.id, "nearest");
+      $("#af-msg").textContent = "Ditambahkan: " + added + ". Klik Simpan untuk menetapkan.";
+      $("#af-time").focus();
+    });
+  }
+
+  function bindRows() {
+    bindAddForm();
+    $("#sortSel").addEventListener("change", function (e) {
+      sortMode = e.target.value;
+      try { localStorage.setItem(UIKEY, JSON.stringify({ sort: sortMode })); } catch (err) {}
+      renderEditor();
+    });
+    $("#dayTabs").addEventListener("click", function (e) {
+      var t = e.target.closest(".dtab"); if (!t) return;
+      dayOff = +t.dataset.off; renderToday();
     });
 
     $("#bulkDays").addEventListener("click", function (e) {
@@ -228,7 +349,10 @@
       if (locked()) return;
       var it = findItem(e.target); if (!it) return;
       var c = e.target.classList;
-      if (c.contains("t")) { if (e.target.value) it.time = e.target.value; st.sortItems(st.viewProfile()); renderEditor(); return; }
+      if (c.contains("t")) {
+        if (!/^\d\d:\d\d$/.test(e.target.value)) return;
+        it.time = e.target.value; st.sortItems(st.viewProfile()); renderEditor(); flashRow(it.id, "center"); return;
+      }
       if (c.contains("on")) { it.on = e.target.checked; e.target.closest(".row").classList.toggle("off", !it.on); }
       if (c.contains("s")) it.sound = e.target.value;
       if (c.contains("rp")) it.repeat = +e.target.value;
